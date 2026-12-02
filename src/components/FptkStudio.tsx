@@ -5,9 +5,10 @@ import {
   FPTK_DOCUMENT_NUMBER,
   FPTK_PRESETS,
   FptkFormState,
-  RequestReasonType,
   createBlankFptkState,
   getFptkExportFilename,
+  getRequestDetailOptions,
+  toggleRequestDetail,
 } from '../utils/fptkData';
 import {
   renderElementToPngDataUrl,
@@ -330,7 +331,7 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
                 </label>
                 <textarea
                   id="fptk-job-desc"
-                  rows={3}
+                  rows={4}
                   value={effectiveData.jobDescription}
                   onChange={(e) => updateField('jobDescription', e.target.value)}
                   placeholder="Tuliskan ringkasan tugas utama posisi ini..."
@@ -391,7 +392,7 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
                 </label>
                 <textarea
                   id="fptk-other-qual"
-                  rows={3}
+                  rows={4}
                   value={effectiveData.otherQualifications}
                   onChange={(e) =>
                     updateField('otherQualifications', e.target.value)
@@ -402,74 +403,38 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
               </div>
             </div>
 
-            {/* Section 4: Alasan & Upah */}
+            {/* Section 4: Keterangan Permintaan Tenaga Kerja */}
             <div className="space-y-3 pt-4 border-t border-[#E4E0D8]">
               <h3 className="text-xs font-bold uppercase tracking-[0.08em] text-[#666b73]">
-                IV. Alasan Permintaan &amp; Kisaran Upah
+                IV. Keterangan Permintaan Tenaga Kerja
               </h3>
-              <fieldset className="space-y-2">
-                <legend className={labelClass}>
-                  Alasan Permintaan Tenaga Kerja
+              <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <legend className="sr-only">
+                  Keterangan Permintaan Tenaga Kerja
                 </legend>
-                {(
-                  [
-                    {
-                      value: 'replacement',
-                      label: 'Menggantikan Karyawan yang Berhenti / Habis Kontrak',
-                    },
-                    {
-                      value: 'addition',
-                      label: 'Penambahan Tenaga Kerja Baru',
-                    },
-                    {
-                      value: '',
-                      label: 'Belum Dipilih (Blanko Cetak)',
-                    },
-                  ] as { value: RequestReasonType; label: string }[]
-                ).map((option) => (
+                {getRequestDetailOptions(effectiveCompanyId).map((option) => (
                   <label
-                    key={option.label}
-                    className="flex items-center gap-2.5 text-xs font-medium text-[#16181a] cursor-pointer"
+                    key={option.id}
+                    className="flex items-start gap-2.5 p-2 rounded-lg border border-[#E4E0D8] hover:bg-[#FAF9F6] text-xs font-medium text-[#16181a] cursor-pointer"
                   >
                     <input
-                      type="radio"
-                      name="fptk-reason-type"
-                      checked={effectiveData.reasonType === option.value}
-                      onChange={() => updateField('reasonType', option.value)}
-                      className="accent-[#0d5c6b]"
+                      type="checkbox"
+                      checked={effectiveData.requestDetails.includes(option.id)}
+                      onChange={() =>
+                        updateField(
+                          'requestDetails',
+                          toggleRequestDetail(
+                            effectiveData.requestDetails,
+                            option.id
+                          )
+                        )
+                      }
+                      className="mt-0.5 accent-[#0d5c6b]"
                     />
-                    <span>{option.label}</span>
+                    <span className="leading-snug">{option.label}</span>
                   </label>
                 ))}
               </fieldset>
-
-              <div>
-                <label htmlFor="fptk-reason-detail" className={labelClass}>
-                  Penjelasan Alasan
-                </label>
-                <textarea
-                  id="fptk-reason-detail"
-                  rows={2}
-                  value={effectiveData.reasonDetail}
-                  onChange={(e) => updateField('reasonDetail', e.target.value)}
-                  placeholder="Jelaskan alasan kebutuhan tenaga kerja..."
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="fptk-salary" className={labelClass}>
-                  Kisaran Upah
-                </label>
-                <input
-                  id="fptk-salary"
-                  type="text"
-                  value={effectiveData.salaryRange}
-                  onChange={(e) => updateField('salaryRange', e.target.value)}
-                  placeholder="Contoh: UMK Pasuruan / Rp ..."
-                  className={inputClass}
-                />
-              </div>
             </div>
 
             {/* Section 5: Pengesahan & Tanda Tangan */}
@@ -526,7 +491,7 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
                 </div>
                 <div>
                   <label htmlFor="fptk-signer-1-title" className={labelClass}>
-                    Jabatan Pemohon
+                    Jabatan Pemohon (Opsional)
                   </label>
                   <input
                     id="fptk-signer-1-title"
@@ -535,69 +500,38 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
                     onChange={(e) =>
                       updateField('signerApplicantTitle', e.target.value)
                     }
-                    placeholder="Kabag ...."
+                    placeholder="Dikosongkan"
                     className={inputClass}
                   />
                 </div>
 
                 <div>
                   <label htmlFor="fptk-signer-2-name" className={labelClass}>
-                    Nama Atasan Langsung
+                    Nama Penerima (TTD)
                   </label>
                   <input
                     id="fptk-signer-2-name"
                     type="text"
-                    value={effectiveData.signerSupervisorName}
+                    value={effectiveData.signerReceiverName}
                     onChange={(e) =>
-                      updateField('signerSupervisorName', e.target.value)
-                    }
-                    placeholder="Nama Atasan Langsung"
-                    className={inputClass}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="fptk-signer-2-title" className={labelClass}>
-                    Jabatan Atasan Langsung
-                  </label>
-                  <input
-                    id="fptk-signer-2-title"
-                    type="text"
-                    value={effectiveData.signerSupervisorTitle}
-                    onChange={(e) =>
-                      updateField('signerSupervisorTitle', e.target.value)
-                    }
-                    placeholder="Ka. Dept ...."
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="fptk-signer-3-name" className={labelClass}>
-                    Nama Ka. Dept. HR &amp; GA
-                  </label>
-                  <input
-                    id="fptk-signer-3-name"
-                    type="text"
-                    value={effectiveData.signerHrName}
-                    onChange={(e) =>
-                      updateField('signerHrName', e.target.value)
+                      updateField('signerReceiverName', e.target.value)
                     }
                     placeholder="Nama Bagian Kepegawaian"
                     className={inputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="fptk-signer-3-title" className={labelClass}>
-                    Jabatan Penyetuju
+                  <label htmlFor="fptk-signer-2-title" className={labelClass}>
+                    Jabatan Penerima
                   </label>
                   <input
-                    id="fptk-signer-3-title"
+                    id="fptk-signer-2-title"
                     type="text"
-                    value={effectiveData.signerHrTitle}
+                    value={effectiveData.signerReceiverTitle}
                     onChange={(e) =>
-                      updateField('signerHrTitle', e.target.value)
+                      updateField('signerReceiverTitle', e.target.value)
                     }
-                    placeholder="Ka Dept. HR & GA"
+                    placeholder="Bagian Kepegawaian"
                     className={inputClass}
                   />
                 </div>

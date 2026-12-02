@@ -6,31 +6,64 @@ import {
   createBlankFptkState,
   formatSignatureDateLine,
   getFptkExportFilename,
+  getRequestDetailOptions,
+  toggleRequestDetail,
 } from './fptkData';
 
-test('blank FPTK state uses FRM-HRD-FPTK-001 and clean signature defaults', () => {
+test('blank FPTK state uses FRM-HRD-FPTK-001 and updated 2-signer defaults', () => {
   const radinBlank = createBlankFptkState('radin');
   assert.equal(radinBlank.documentNumber, 'FRM-HRD-FPTK-001');
   assert.equal(radinBlank.companyId, 'radin');
-  assert.equal(radinBlank.reasonType, '');
-  assert.equal(radinBlank.signerApplicantTitle, 'Kabag ....');
-  assert.equal(radinBlank.signerSupervisorTitle, 'Ka. Dept ....');
-  assert.equal(radinBlank.signerHrTitle, 'Ka Dept. HR & GA');
+  assert.deepEqual(radinBlank.requestDetails, []);
+  assert.equal(radinBlank.signerApplicantTitle, '');
+  assert.equal(radinBlank.signerReceiverTitle, 'Bagian Kepegawaian');
 
   const mitraBlank = createBlankFptkState('mitra');
   assert.equal(mitraBlank.companyId, 'mitra');
   assert.equal(mitraBlank.documentNumber, FPTK_DOCUMENT_NUMBER);
 });
 
-test('all presets share FRM-HRD-FPTK-001 and valid reasons', () => {
+test('getRequestDetailOptions adapts company checkbox label for Radin and Mitra', () => {
+  assert.deepEqual(
+    getRequestDetailOptions('radin').map((o) => o.label),
+    [
+      'Menggantikan Tenaga Kerja yang Berhenti',
+      'Penambahan Tenaga Kerja Baru',
+      'PT. Radin Mitra Lestari',
+      'Alih Daya (Outsourcing)',
+    ]
+  );
+
+  assert.deepEqual(
+    getRequestDetailOptions('mitra').map((o) => o.label),
+    [
+      'Menggantikan Tenaga Kerja yang Berhenti',
+      'Penambahan Tenaga Kerja Baru',
+      'PT. Mitra Binamandiri Makmur',
+      'Alih Daya (Outsourcing)',
+    ]
+  );
+});
+
+test('toggleRequestDetail adds and removes request detail options cleanly', () => {
+  const step1 = toggleRequestDetail([], 'addition');
+  assert.deepEqual(step1, ['addition']);
+
+  const step2 = toggleRequestDetail(step1, 'company');
+  assert.deepEqual(step2, ['addition', 'company']);
+
+  const step3 = toggleRequestDetail(step2, 'addition');
+  assert.deepEqual(step3, ['company']);
+});
+
+test('all presets share FRM-HRD-FPTK-001 and valid request details', () => {
   assert.ok(FPTK_PRESETS.length >= 3);
   for (const preset of FPTK_PRESETS) {
     assert.equal(preset.state.documentNumber, 'FRM-HRD-FPTK-001');
     assert.ok(preset.state.positionNeeded.length > 0);
-    assert.ok(
-      preset.state.reasonType === 'replacement' ||
-        preset.state.reasonType === 'addition'
-    );
+    assert.ok(preset.state.requestDetails.length > 0);
+    assert.equal(preset.state.signerApplicantTitle, '');
+    assert.equal(preset.state.signerReceiverTitle, 'Bagian Kepegawaian');
   }
 });
 

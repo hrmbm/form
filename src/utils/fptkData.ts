@@ -1,8 +1,24 @@
-import { CompanyId } from './posterData';
+import { COMPANY_THEMES, CompanyId } from './posterData';
 
 export const FPTK_DOCUMENT_NUMBER = 'FRM-HRD-FPTK-001';
 
-export type RequestReasonType = 'replacement' | 'addition' | '';
+export type RequestDetailOption =
+  | 'replacement'
+  | 'addition'
+  | 'company'
+  | 'outsourcing';
+
+export function getRequestDetailOptions(companyId: CompanyId): {
+  id: RequestDetailOption;
+  label: string;
+}[] {
+  return [
+    { id: 'replacement', label: 'Menggantikan Tenaga Kerja yang Berhenti' },
+    { id: 'addition', label: 'Penambahan Tenaga Kerja Baru' },
+    { id: 'company', label: COMPANY_THEMES[companyId].legalName },
+    { id: 'outsourcing', label: 'Alih Daya (Outsourcing)' },
+  ];
+}
 
 export interface FptkFormState {
   companyId: CompanyId;
@@ -18,23 +34,28 @@ export interface FptkFormState {
   major: string;
   experienceYears: string;
   otherQualifications: string;
-  reasonType: RequestReasonType;
-  reasonDetail: string;
-  salaryRange: string;
+  requestDetails: RequestDetailOption[];
   city: string;
   signDate: string;
   signerApplicantName: string;
   signerApplicantTitle: string;
-  signerSupervisorName: string;
-  signerSupervisorTitle: string;
-  signerHrName: string;
-  signerHrTitle: string;
+  signerReceiverName: string;
+  signerReceiverTitle: string;
 }
 
 export interface FptkPreset {
   id: string;
   label: string;
   state: FptkFormState;
+}
+
+export function toggleRequestDetail(
+  current: RequestDetailOption[],
+  option: RequestDetailOption
+): RequestDetailOption[] {
+  return current.includes(option)
+    ? current.filter((item) => item !== option)
+    : [...current, option];
 }
 
 export function createBlankFptkState(companyId: CompanyId = 'radin'): FptkFormState {
@@ -52,17 +73,13 @@ export function createBlankFptkState(companyId: CompanyId = 'radin'): FptkFormSt
     major: '',
     experienceYears: '',
     otherQualifications: '',
-    reasonType: '',
-    reasonDetail: '',
-    salaryRange: '',
+    requestDetails: [],
     city: '',
     signDate: '',
     signerApplicantName: '',
-    signerApplicantTitle: 'Kabag ....',
-    signerSupervisorName: '',
-    signerSupervisorTitle: 'Ka. Dept ....',
-    signerHrName: '',
-    signerHrTitle: 'Ka Dept. HR & GA',
+    signerApplicantTitle: '',
+    signerReceiverName: '',
+    signerReceiverTitle: 'Bagian Kepegawaian',
   };
 }
 
@@ -90,18 +107,13 @@ export const FPTK_PRESETS: FptkPreset[] = [
         '- Dapat memahami instruksi kerja dengan baik.\n' +
         '- Pernah bekerja sebagai cleaning service / office boy menjadi nilai tambah.\n' +
         '- Rajin, jujur, rapi, dan cekatan.',
-      reasonType: 'addition',
-      reasonDetail:
-        'Penambahan personel kebersihan dan dukungan operasional untuk kantor area Ruko Villa Bukit Mas, Surabaya Barat.',
-      salaryRange: 'Sesuai standar perusahaan + Uang Makan + BPJS',
+      requestDetails: ['addition', 'company'],
       city: 'Surabaya',
       signDate: '27 November 2026',
       signerApplicantName: 'Hendra Wijaya',
-      signerApplicantTitle: 'Kabag General Affairs',
-      signerSupervisorName: 'Budi Santoso',
-      signerSupervisorTitle: 'Ka. Dept Operasional',
-      signerHrName: 'Rina Kusuma',
-      signerHrTitle: 'Ka Dept. HR & GA',
+      signerApplicantTitle: '',
+      signerReceiverName: 'Rina Kusuma',
+      signerReceiverTitle: 'Bagian Kepegawaian',
     },
   },
   {
@@ -128,18 +140,13 @@ export const FPTK_PRESETS: FptkPreset[] = [
         '- Diutamakan berpengalaman di bidang Maintenance (mesin, AC, kelistrikan).\n' +
         '- Pengalaman di industri Furniture / Mebel menjadi nilai tambah.\n' +
         '- Terbiasa bekerja dengan ritme target terukur.',
-      reasonType: 'replacement',
-      reasonDetail:
-        'Menggantikan teknisi maintenance sebelumnya yang habis masa kontrak pada unit produksi Gempol.',
-      salaryRange: 'UMK Pasuruan – Negosiasi sesuai kompetensi',
+      requestDetails: ['replacement', 'company'],
       city: 'Pasuruan',
       signDate: '27 November 2026',
       signerApplicantName: 'Agus Setiawan',
-      signerApplicantTitle: 'Kabag Maintenance',
-      signerSupervisorName: 'Darmawan Putra',
-      signerSupervisorTitle: 'Ka. Dept Produksi',
-      signerHrName: 'Siti Rahmawati',
-      signerHrTitle: 'Ka Dept. HR & GA',
+      signerApplicantTitle: '',
+      signerReceiverName: 'Siti Rahmawati',
+      signerReceiverTitle: 'Bagian Kepegawaian',
     },
   },
   {
@@ -166,18 +173,13 @@ export const FPTK_PRESETS: FptkPreset[] = [
         '- Pernah mengoperasikan Mesin CNC Bubut / Milling dan memahami gambar teknik.\n' +
         '- Memahami cara mengoperasikan CNC dengan baik.\n' +
         '- Tidak diperlukan keahlian programming CNC.',
-      reasonType: 'addition',
-      reasonDetail:
-        'Penambahan operator untuk mendukung peningkatan kapasitas lini CNC di pabrik Gempol, Pasuruan.',
-      salaryRange: 'UMK Pasuruan – Sesuai pengalaman',
+      requestDetails: ['addition', 'company'],
       city: 'Pasuruan',
       signDate: '27 November 2026',
       signerApplicantName: 'Slamet Riyadi',
-      signerApplicantTitle: 'Kabag Machining',
-      signerSupervisorName: 'Darmawan Putra',
-      signerSupervisorTitle: 'Ka. Dept Produksi',
-      signerHrName: 'Siti Rahmawati',
-      signerHrTitle: 'Ka Dept. HR & GA',
+      signerApplicantTitle: '',
+      signerReceiverName: 'Siti Rahmawati',
+      signerReceiverTitle: 'Bagian Kepegawaian',
     },
   },
 ];
