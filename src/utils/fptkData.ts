@@ -190,7 +190,7 @@ export function formatSignatureDateLine(city: string, signDate: string): string 
   return `${cleanCity}, ${cleanDate}`;
 }
 
-export function getFptkExportFilename(state: FptkFormState): string {
+export function getFptkExportBaseName(state: FptkFormState): string {
   const companySlug = state.companyId === 'radin' ? 'reholz' : 'mitra';
   const positionPart = state.positionNeeded
     .trim()
@@ -198,5 +198,17 @@ export function getFptkExportFilename(state: FptkFormState): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
   const suffix = positionPart ? `-${positionPart}` : '-blanko';
-  return `frm-hrd-fptk-001-${companySlug}${suffix}.png`;
+  return `frm-hrd-fptk-001-${companySlug}${suffix}`;
+}
+
+export function getFptkExportFilename(state: FptkFormState): string {
+  return `${getFptkExportBaseName(state)}.png`;
+}
+
+export function getFptkPdfFilename(state: FptkFormState): string {
+  return `${getFptkExportBaseName(state)}.pdf`;
+}
+
+export function getFptkXlsxFilename(state: FptkFormState): string {
+  return `${getFptkExportBaseName(state)}.xlsx`;
 }

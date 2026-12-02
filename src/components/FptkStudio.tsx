@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { Download, Eraser, FileText, Printer } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Download, Eraser, FileSpreadsheet, FileText, Printer } from 'lucide-react';
 import { CompanyId, COMPANY_THEMES } from '../utils/posterData';
 import {
   FPTK_DOCUMENT_NUMBER,
@@ -7,13 +7,16 @@ import {
   FptkFormState,
   createBlankFptkState,
   getFptkExportFilename,
+  getFptkPdfFilename,
   getRequestDetailOptions,
   toggleRequestDetail,
 } from '../utils/fptkData';
 import {
+  exportElementToA4Pdf,
   renderElementToPngDataUrl,
   triggerPngDownload,
 } from '../utils/exportPoster';
+import { exportFptkToXlsx } from '../utils/exportFptkXlsx';
 import {
   A4_HEIGHT,
   A4_WIDTH,
@@ -25,12 +28,14 @@ interface FptkStudioProps {
   initialCompany?: CompanyId;
   activeCompanyExternal?: CompanyId;
   onCompanyChange?: (companyId: CompanyId) => void;
+  downloadPdfTrigger?: number;
 }
 
 export const FptkStudio: React.FC<FptkStudioProps> = ({
   initialCompany = 'radin',
   activeCompanyExternal,
   onCompanyChange,
+  downloadPdfTrigger = 0,
 }) => {
   const [formData, setFormData] = useState<FptkFormState>(() =>
     createBlankFptkState(initialCompany)
@@ -38,6 +43,10 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
   const [selectedPresetId, setSelectedPresetId] = useState<string>('');
   const [isExporting, setIsExporting] = useState(false);
   const [exportSaved, setExportSaved] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [pdfSaved, setPdfSaved] = useState(false);
+  const [isExportingXlsx, setIsExportingXlsx] = useState(false);
+  const [xlsxSaved, setXlsxSaved] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
   const a4ExportRef = useRef<HTMLDivElement | null>(null);
@@ -101,6 +110,47 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    const node = a4ExportRef.current;
+    if (!node) return;
+    setExportError(null);
+    setIsExportingPdf(true);
+    try {
+      await exportElementToA4Pdf(
+        node,
+        A4_WIDTH,
+        A4_HEIGHT,
+        getFptkPdfFilename(effectiveData)
+      );
+      setPdfSaved(true);
+      window.setTimeout(() => setPdfSaved(false), 2400);
+    } catch {
+      setExportError('Gagal mengunduh formulir ke PDF. Silakan coba lagi.');
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  const handleDownloadXlsx = async () => {
+    setExportError(null);
+    setIsExportingXlsx(true);
+    try {
+      await exportFptkToXlsx(effectiveData);
+      setXlsxSaved(true);
+      window.setTimeout(() => setXlsxSaved(false), 2400);
+    } catch {
+      setExportError('Gagal mengunduh formulir ke XLSX. Silakan coba lagi.');
+    } finally {
+      setIsExportingXlsx(false);
+    }
+  };
+
+  useEffect(() => {
+    if (downloadPdfTrigger > 0) {
+      void handleDownloadPdf();
+    }
+  }, [downloadPdfTrigger]);
+
   const handlePrintPdf = () => {
     window.print();
   };
@@ -129,8 +179,17 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#16181a] bg-white hover:bg-[#FAF9F6] border border-[#E4E0D8] transition-colors whitespace-nowrap shrink-0"
+            >
+              <Printer className="w-3.5 h-3.5 text-[#666b73]" />
+              <span>Cetak</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleDownloadPng}
-              disabled={isExporting}
+              disabled={isExporting || isExportingPdf || isExportingXlsx}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#16181a] bg-white hover:bg-[#FAF9F6] border border-[#E4E0D8] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5 text-[#666b73]" />
@@ -145,12 +204,35 @@ export const FptkStudio: React.FC<FptkStudioProps> = ({
 
             <button
               type="button"
-              onClick={handlePrintPdf}
-              style={{ backgroundColor: activeTheme.accent }}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              onClick={handleDownloadXlsx}
+              disabled={isExportingXlsx || isExportingPdf || isExporting}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-[#16181a] bg-white hover:bg-[#FAF9F6] border border-[#E4E0D8] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Cetak / Simpan PDF</span>
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#666b73]" />
+              <span>
+                {isExportingXlsx
+                  ? 'Menyiapkan XLSX...'
+                  : xlsxSaved
+                  ? 'XLSX Tersimpan'
+                  : 'Unduh XLSX (A4)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isExportingPdf || isExporting || isExportingXlsx}
+              style={{ backgroundColor: activeTheme.accent }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 transition-opacity whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>
+                {isExportingPdf
+                  ? 'Menyiapkan PDF...'
+                  : pdfSaved
+                  ? 'PDF Tersimpan'
+                  : 'Unduh PDF (A4)'}
+              </span>
             </button>
           </div>
         </div>

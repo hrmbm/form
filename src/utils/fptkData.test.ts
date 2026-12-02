@@ -6,6 +6,8 @@ import {
   createBlankFptkState,
   formatSignatureDateLine,
   getFptkExportFilename,
+  getFptkPdfFilename,
+  getFptkXlsxFilename,
   getRequestDetailOptions,
   toggleRequestDetail,
 } from './fptkData';
@@ -78,13 +80,23 @@ test('formatSignatureDateLine formats dotted placeholder or concrete city and da
   );
 });
 
-test('getFptkExportFilename produces clean png filenames for blank and filled forms', () => {
+test('getFptkExportFilename, getFptkPdfFilename, and getFptkXlsxFilename produce clean filenames for blank and filled forms', () => {
   const blank = createBlankFptkState('radin');
   assert.equal(getFptkExportFilename(blank), 'frm-hrd-fptk-001-reholz-blanko.png');
+  assert.equal(getFptkPdfFilename(blank), 'frm-hrd-fptk-001-reholz-blanko.pdf');
+  assert.equal(getFptkXlsxFilename(blank), 'frm-hrd-fptk-001-reholz-blanko.xlsx');
 
   const mitraFilled = FPTK_PRESETS[1].state;
   assert.match(
     getFptkExportFilename(mitraFilled),
-    /^frm-hrd-fptk-001-mitra-maintenance-teknisi-ac/
+    /^frm-hrd-fptk-001-mitra-maintenance-teknisi-ac.*\.png$/
+  );
+  assert.match(
+    getFptkPdfFilename(mitraFilled),
+    /^frm-hrd-fptk-001-mitra-maintenance-teknisi-ac.*\.pdf$/
+  );
+  assert.match(
+    getFptkXlsxFilename(mitraFilled),
+    /^frm-hrd-fptk-001-mitra-maintenance-teknisi-ac.*\.xlsx$/
   );
 });

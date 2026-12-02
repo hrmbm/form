@@ -32,6 +32,7 @@ type StudioView = 'fptk' | 'posters';
 export default function App() {
   const [activeView, setActiveView] = useState<StudioView>('fptk');
   const [fptkCompany, setFptkCompany] = useState<CompanyId>('radin');
+  const [fptkPdfTrigger, setFptkPdfTrigger] = useState(0);
   const [filter, setFilter] = useState<FilterScope>('all');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [selectedPoster, setSelectedPoster] = useState<JobPosterSpec | null>(null);
@@ -185,11 +186,11 @@ export default function App() {
             {activeView === 'fptk' ? (
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => setFptkPdfTrigger((n) => n + 1)}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#16181a] hover:bg-[#2a2e33] transition-colors whitespace-nowrap shrink-0"
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Cetak / PDF Form</span>
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh PDF Form</span>
               </button>
             ) : (
               <button
@@ -249,6 +250,7 @@ export default function App() {
           <FptkStudio
             activeCompanyExternal={fptkCompany}
             onCompanyChange={setFptkCompany}
+            downloadPdfTrigger={fptkPdfTrigger}
           />
         ) : (
           <>

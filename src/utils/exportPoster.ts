@@ -1,4 +1,5 @@
 import { toPng } from 'html-to-image';
+import { jsPDF } from 'jspdf';
 
 export const POSTER_WIDTH = 540;
 export const POSTER_HEIGHT = 675;
@@ -56,4 +57,29 @@ export function triggerPngDownload(dataUrl: string, filename: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+}
+
+export async function exportElementToA4Pdf(
+  element: HTMLElement,
+  width: number,
+  height: number,
+  filename: string
+): Promise<void> {
+  const pngDataUrl = await renderElementToPngDataUrl(element, width, height, 2);
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+    compress: true,
+  });
+  pdf.addImage(pngDataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
+  const blob = pdf.output('blob');
+  const blobUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.download = filename;
+  link.href = blobUrl;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
 }
