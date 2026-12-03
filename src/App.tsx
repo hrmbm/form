@@ -5,7 +5,6 @@ import {
   Download,
   ExternalLink,
   Maximize2,
-  Printer,
   QrCode,
 } from 'lucide-react';
 import {
@@ -18,6 +17,7 @@ import {
   filterPostersByCompany,
   getExportFilename,
 } from './utils/posterData';
+import { resolveAssetUrl } from './utils/assetUrl';
 import { generateQrDataUrl } from './utils/qr';
 import {
   renderPosterToPngDataUrl,
@@ -26,13 +26,31 @@ import {
 import { ScaledPosterFrame } from './components/RecruitmentPoster';
 import { PosterModal } from './components/PosterModal';
 import { FptkStudio } from './components/FptkStudio';
+import { HrisGuideStudio } from './components/HrisGuideStudio';
 
-type StudioView = 'fptk' | 'posters';
+type StudioView = 'hris' | 'fptk' | 'posters';
+
+function parseViewFromHash(hash: string): StudioView {
+  const clean = hash.replace(/^#\/?/, '').toLowerCase();
+  if (clean === 'fptk') return 'fptk';
+  if (clean === 'poster' || clean === 'posters') return 'posters';
+  if (clean === 'panduan-hris' || clean === 'hris') return 'hris';
+  return 'hris';
+}
+
+function getHashForView(view: StudioView): string {
+  if (view === 'fptk') return '#fptk';
+  if (view === 'posters') return '#poster';
+  return '#panduan-hris';
+}
 
 export default function App() {
-  const [activeView, setActiveView] = useState<StudioView>('fptk');
+  const [activeView, setActiveView] = useState<StudioView>(() =>
+    parseViewFromHash(window.location.hash)
+  );
   const [fptkCompany, setFptkCompany] = useState<CompanyId>('radin');
   const [fptkPdfTrigger, setFptkPdfTrigger] = useState(0);
+  const [hrisPdfTrigger, setHrisPdfTrigger] = useState(0);
   const [filter, setFilter] = useState<FilterScope>('all');
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [selectedPoster, setSelectedPoster] = useState<JobPosterSpec | null>(null);
@@ -115,12 +133,33 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    const handleHashChange = () => {
+      setActiveView(parseViewFromHash(window.location.hash));
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const switchView = (nextView: StudioView) => {
+    setActiveView(nextView);
+    const nextHash = getHashForView(nextView);
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash);
+    }
+  };
+
   const handleCompanyQuickNav = (companyId: CompanyId) => {
     if (activeView === 'fptk') {
       setFptkCompany(companyId);
-    } else {
+    } else if (activeView === 'posters') {
       setFilter(companyId);
       galleryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (companyId === 'mitra') {
+      setFptkCompany('mitra');
+      switchView('fptk');
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -146,10 +185,21 @@ export default function App() {
           >
             <button
               type="button"
-              onClick={() => setActiveView('fptk')}
+              onClick={() => switchView('hris')}
+              className={`hover:text-[#007850] transition-colors whitespace-nowrap shrink-0 ${
+                activeView === 'hris'
+                  ? 'text-[#007850] font-semibold underline underline-offset-4'
+                  : ''
+              }`}
+            >
+              Panduan HRIS
+            </button>
+            <button
+              type="button"
+              onClick={() => switchView('fptk')}
               className={`hover:text-[#16181a] transition-colors whitespace-nowrap shrink-0 ${
                 activeView === 'fptk'
-                  ? 'text-[#16181a] underline underline-offset-4'
+                  ? 'text-[#16181a] font-semibold underline underline-offset-4'
                   : ''
               }`}
             >
@@ -157,10 +207,10 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => setActiveView('posters')}
+              onClick={() => switchView('posters')}
               className={`hover:text-[#16181a] transition-colors whitespace-nowrap shrink-0 ${
                 activeView === 'posters'
-                  ? 'text-[#16181a] underline underline-offset-4'
+                  ? 'text-[#16181a] font-semibold underline underline-offset-4'
                   : ''
               }`}
             >
@@ -183,7 +233,16 @@ export default function App() {
           </nav>
 
           <div className="shrink-0">
-            {activeView === 'fptk' ? (
+            {activeView === 'hris' ? (
+              <button
+                type="button"
+                onClick={() => setHrisPdfTrigger((n) => n + 1)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-[#007850] hover:bg-[#004C33] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh PDF Panduan</span>
+              </button>
+            ) : activeView === 'fptk' ? (
               <button
                 type="button"
                 onClick={() => setFptkPdfTrigger((n) => n + 1)}
@@ -215,14 +274,27 @@ export default function App() {
           <div
             role="tablist"
             aria-label="Pilih mode studio"
-            className="grid grid-cols-2 gap-1 p-1 bg-[#EAE7DF] rounded-lg"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#EAE7DF] rounded-lg"
           >
             <button
               type="button"
               role="tab"
+              aria-selected={activeView === 'hris'}
+              onClick={() => switchView('hris')}
+              className={`px-2 py-2 text-xs font-semibold rounded-md transition-colors truncate ${
+                activeView === 'hris'
+                  ? 'bg-white text-[#007850] shadow-xs'
+                  : 'text-[#666b73]'
+              }`}
+            >
+              Panduan HRIS
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeView === 'fptk'}
-              onClick={() => setActiveView('fptk')}
-              className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors ${
+              onClick={() => switchView('fptk')}
+              className={`px-2 py-2 text-xs font-semibold rounded-md transition-colors truncate ${
                 activeView === 'fptk'
                   ? 'bg-white text-[#16181a] shadow-xs'
                   : 'text-[#666b73]'
@@ -234,19 +306,21 @@ export default function App() {
               type="button"
               role="tab"
               aria-selected={activeView === 'posters'}
-              onClick={() => setActiveView('posters')}
-              className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors ${
+              onClick={() => switchView('posters')}
+              className={`px-2 py-2 text-xs font-semibold rounded-md transition-colors truncate ${
                 activeView === 'posters'
                   ? 'bg-white text-[#16181a] shadow-xs'
                   : 'text-[#666b73]'
               }`}
             >
-              Poster Lowongan (4)
+              Poster (4)
             </button>
           </div>
         </div>
 
-        {activeView === 'fptk' ? (
+        {activeView === 'hris' ? (
+          <HrisGuideStudio downloadPdfTrigger={hrisPdfTrigger} />
+        ) : activeView === 'fptk' ? (
           <FptkStudio
             activeCompanyExternal={fptkCompany}
             onCompanyChange={setFptkCompany}
@@ -463,7 +537,7 @@ export default function App() {
                     <div className="p-5 rounded-lg bg-[#F4FAF6] border border-[#DCE7DE]">
                       <div className="h-9 flex items-center">
                         <img
-                          src={COMPANY_THEMES.radin.logoPath}
+                          src={resolveAssetUrl(COMPANY_THEMES.radin.logoPath)}
                           alt={COMPANY_THEMES.radin.logoAlt}
                           className="h-8 w-auto object-contain"
                         />
@@ -488,7 +562,7 @@ export default function App() {
                     <div className="p-5 rounded-lg bg-[#F4F3EF] border border-[#E4E0D8]">
                       <div className="inline-flex items-center px-3 py-1.5 rounded-md bg-[#094552]">
                         <img
-                          src={COMPANY_THEMES.mitra.logoPath}
+                          src={resolveAssetUrl(COMPANY_THEMES.mitra.logoPath)}
                           alt={COMPANY_THEMES.mitra.logoAlt}
                           className="h-5 w-auto object-contain"
                         />
@@ -545,7 +619,9 @@ export default function App() {
           <span>
             PT. Radin Mitra Lestari &amp; PT. Mitra Binamandiri Makmur
           </span>
-          <span className="font-mono-code">FRM-HRD-FPTK-001 · {APPLY_URL}</span>
+          <span className="font-mono-code">
+            Panduan HRIS ReHolz · FRM-HRD-FPTK-001 · {APPLY_URL}
+          </span>
         </div>
       </footer>
 

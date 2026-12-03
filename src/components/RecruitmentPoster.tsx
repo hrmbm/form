@@ -3,6 +3,7 @@ import {
   COMPANY_THEMES,
   JobPosterSpec,
 } from '../utils/posterData';
+import { resolveAssetUrl } from '../utils/assetUrl';
 import { POSTER_HEIGHT, POSTER_WIDTH } from '../utils/exportPoster';
 
 interface RecruitmentPosterProps {
@@ -44,7 +45,7 @@ export const RecruitmentPoster: React.FC<RecruitmentPosterProps> = ({
       >
         <div className="flex items-center">
           <img
-            src={theme.logoPath}
+            src={resolveAssetUrl(theme.logoPath)}
             alt={theme.logoAlt}
             referrerPolicy="no-referrer"
             style={{
@@ -80,7 +81,7 @@ export const RecruitmentPoster: React.FC<RecruitmentPosterProps> = ({
         className="relative w-full overflow-hidden shrink-0 bg-neutral-200"
       >
         <img
-          src={poster.photoUrl}
+          src={resolveAssetUrl(poster.photoUrl)}
           alt={poster.photoAlt}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover object-center"

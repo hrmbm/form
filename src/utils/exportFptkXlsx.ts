@@ -1,5 +1,6 @@
 import ExcelJS from 'exceljs';
 import { COMPANY_THEMES } from './posterData';
+import { resolveAssetUrl } from './assetUrl';
 import {
   FptkFormState,
   formatSignatureDateLine,
@@ -787,7 +788,7 @@ export function buildFptkWorkbook(
 
 async function fetchLogoAsset(logoPath: string): Promise<EmbeddedLogoAsset | undefined> {
   try {
-    const response = await fetch(logoPath);
+    const response = await fetch(resolveAssetUrl(logoPath));
     if (!response.ok) return undefined;
     const blob = await response.blob();
     const dataUrl = await new Promise<string>((resolve, reject) => {

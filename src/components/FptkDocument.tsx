@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { COMPANY_THEMES } from '../utils/posterData';
+import { resolveAssetUrl } from '../utils/assetUrl';
 import {
   FptkFormState,
   formatSignatureDateLine,
@@ -84,7 +85,7 @@ export const FptkDocument: React.FC<FptkDocumentProps> = ({ data, docRef }) => {
             >
               <div className="flex flex-col items-center justify-center gap-1.5">
                 <img
-                  src={theme.logoPath}
+                  src={resolveAssetUrl(theme.logoPath)}
                   alt={theme.logoAlt}
                   referrerPolicy="no-referrer"
                   style={{
